@@ -35,7 +35,7 @@ Write `.wiki/state.json`:
  "sources": ["granola", "email", "notes", "linkedin"], "api_key": true,
  "granola_cursor": "<today, ISO datetime>", "email_cursor": "<same>",
  "backfill": {"start": "<today minus N weeks>", "end": "<today>", "weeks_done": []},
- "linkedin_imported": null, "notes": {"folder": null, "cursor": "<backfill start>"}}
+ "linkedin_imported": null, "notes": {"folder": null}}
 ```
 Daily cursors start at setup; the backfill covers the N weeks before, so nothing is fetched twice.
 The owner's name is the "me" node in the relationship graph. Also create the owner page `wiki/people/<Name>.md` (`type: person`, `role: self`, `company: "[[<Firm>]]"`, no `relationship` field, a one-line Summary), and the firm's own page `wiki/investors/<Firm>.md` from `templates/investor.md`.
@@ -54,7 +54,7 @@ Then check with `python3 tools/compile.py --dry-run` (it must not say "No API ke
 Check only the sources the user chose:
 - **Granola** (a tool that lists meetings, such as `list_meetings`). If missing: "Open claude.ai → Settings → Connectors → Granola → Connect, sign in, then start a new Claude session in this folder."
 - **Microsoft 365 / Outlook** (an email search tool, such as `outlook_email_search`). If missing: same path, "Microsoft 365".
-- **Apple Notes** (no connector; read locally). Ask which folder holds their work notes (suggest making one called **VC Wiki**); "I only ever read that folder." Save the name in `notes.folder`, then run `python3 tools/import_notes.py --folder "<name>" --since <today>` once as an access check (nothing old is imported; the backfill picks those up): macOS will ask to let Claude control Notes; tell the user to click **Allow**.
+- **Apple Notes** (no connector; read locally). Ask which folder holds their work notes (suggest making one called **VC Wiki**); "I only ever read that folder." Save the name in `notes.folder`, then run `python3 tools/import_notes.py --folder "<name>" --check` once as an access check (it copies nothing; the first ingest imports the folder): macOS will ask to let Claude control Notes; tell the user to click **Allow**.
 Make one tiny read call to each available connector (e.g. list one meeting) to confirm it really works. Never send or modify anything through a connector during setup.
 
 ## 7. Obsidian

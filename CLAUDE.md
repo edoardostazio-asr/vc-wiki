@@ -159,4 +159,4 @@ Claude Pro has a usage allowance that resets every few hours, plus a weekly cap.
 - One ingest batch covers about **15 meetings or 75 emails** (most emails are skipped from their sender and subject). That fits in one usage window and leaves room for your own work.
 - The scheduled daily ingest (weekdays, early evening) handles one day at a time. The weekly lint is light.
 - When a run hits the usage limit it stops after the last completed batch; the cursor in `.wiki/state.json` makes the next run pick up exactly there. Never restart from scratch.
-- Backfill (the first 7 weeks) goes one week per daily run, newest week first, so the wiki is useful from day one. Backfill reads only emails you sent or replied to; a busy week is still 2–4 batches, which is why it is spread over about 7 working days.
+- Backfill (the first 7 weeks) goes one week per daily run, newest week first, so the wiki is useful from day one. Backfill reads all your email, received and sent, minus newsletters and notifications; a busy week can take several batches, which is why it is spread over about 7 working days.

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Copy Apple Notes from one folder into raw/notes/ so ingest can read them.
 
-Usage (from the vault root):  python3 tools/import_notes.py --folder "VC Wiki" [--since 2026-08-01]
+Usage (from the vault root):  python3 tools/import_notes.py --folder "VC Wiki"
 
 - Reads only the named Notes folder (any account), via macOS's own scripting bridge; no extra install.
 - Writes one file per note to raw/notes/<created>-<slug>.md, keyed by the note's id.
-  Notes are living documents, so a note edited since the last import is re-written in place.
-- Prints the files written and the newest modification time (the next --since cursor).
+- raw/notes/.imported.json remembers every note seen (id -> edit time), so a note is copied only when it is
+  new to the folder (even if it was last edited long ago) or edited since. A copy you delete stays deleted
+  until the note itself is edited again.
+- Prints the files written (new or edited notes: these are the ones to ingest).
 macOS asks once for permission to let the Claude app control Notes.
 """
 import argparse, glob, json, os, re, subprocess, sys
@@ -17,11 +19,10 @@ OUT = os.path.join(ROOT, "raw", "notes")
 SECRET = re.compile(r"\b(sk|pk|rk|ghp|xox[bp])[-_][A-Za-z0-9_-]{16,}|\bpassword\b|\bapi[ _-]?key\b|\biban\b|-----BEGIN", re.I)
 JXA = """
 function run(argv) {
-  const Notes = Application('Notes'), since = new Date(argv[1] || 0), out = [];
+  const Notes = Application('Notes'), out = [];
   Notes.folders.whose({name: argv[0]})().forEach(f => {
     const ids = f.notes.id(), names = f.notes.name(), created = f.notes.creationDate(), mod = f.notes.modificationDate();
     ids.forEach((id, i) => {
-      if (mod[i] <= since) return;
       out.push({id, title: names[i], created: created[i].toISOString(), modified: mod[i].toISOString(),
                 body: f.notes.byId(id).plaintext()});
     });
@@ -30,8 +31,8 @@ function run(argv) {
 }"""
 
 
-def fetch(folder, since):
-    r = subprocess.run(["osascript", "-l", "JavaScript", "-e", JXA, folder, since or ""], capture_output=True, text=True)
+def fetch(folder):
+    r = subprocess.run(["osascript", "-l", "JavaScript", "-e", JXA, folder], capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"Apple Notes export failed: {r.stderr.strip()}\n"
                  "If macOS blocked it: System Settings > Privacy & Security > Automation > allow Claude to control Notes.")
@@ -44,6 +45,8 @@ def slug(s):
 
 def write(notes, out=OUT):
     os.makedirs(out, exist_ok=True)
+    ledger_path = os.path.join(out, ".imported.json")
+    seen = json.load(open(ledger_path)) if os.path.exists(ledger_path) else {}
     existing = {}
     for p in glob.glob(os.path.join(out, "*.md")):
         m = re.search(r"^notes_id: (.+)$", open(p, encoding="utf-8").read(), re.M)
@@ -51,6 +54,9 @@ def write(notes, out=OUT):
             existing[m.group(1)] = p
     written, skipped = [], []
     for n in notes:
+        if seen.get(n["id"]) == n["modified"]:  # unchanged since we last saw it (even if its copy was deleted)
+            continue
+        seen[n["id"]] = n["modified"]
         if not n["body"].strip() or n["body"].strip() == n["title"].strip():  # empty, or title only
             continue
         if SECRET.search(n["title"] + "\n" + n["body"]):
@@ -69,18 +75,23 @@ def write(notes, out=OUT):
             f.write(f'---\nnotes_id: {n["id"]}\ntitle: "{title}"\ncreated: {n["created"]}\n'
                     f'modified: {n["modified"]}\nsource: apple-notes\n---\n\n{n["body"].strip()}\n')
         written.append(path)
+    with open(ledger_path, "w") as f:
+        json.dump(seen, f, indent=1, sort_keys=True)
     return written, skipped
 
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--folder", required=True)
-    a.add_argument("--since", help="ISO date or datetime; only notes modified after it")
+    a.add_argument("--check", action="store_true", help="only confirm the folder can be read (setup); copy nothing")
     args = a.parse_args()
-    notes = fetch(args.folder, args.since)
+    notes = fetch(args.folder)
+    if args.check:
+        print(f"{len(notes)} notes readable in \"{args.folder}\"")
+        sys.exit(0)
     written, skipped = write(notes)
     for p in written:
         print(os.path.relpath(p, ROOT))
     if skipped:
         print(f"skipped {len(skipped)} note(s) that look like they hold a key or password")
-    print(f"{len(notes)} notes; newest modified: {max((n['modified'] for n in notes), default=args.since or '-')}")
+    print(f"{len(notes)} notes in the folder; {len(written)} new or edited")

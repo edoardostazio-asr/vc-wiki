@@ -137,7 +137,13 @@ def build():
         fm, end = split_frontmatter(text)
         if fm is None:
             continue
-        kept = [l for l in fm.split("\n") if not re.match(rf"^({'|'.join(RELS)}):", l)]
+        kept, in_rel = [], False
+        for l in fm.split("\n"):
+            if re.match(rf"^({'|'.join(RELS)}):", l):
+                in_rel = True  # drop the key and, below, its list items: Obsidian writes lists one item per line
+            elif not (in_rel and (l[:1] in (" ", "\t") or l.startswith("- "))):
+                in_rel = False
+                kept.append(l)
         added = [f"{r}: [{', '.join(sorted(props[name][r]))}]" for r in RELS if r in props.get(name, {})]
         new = "---\n" + "\n".join(kept + added) + text[end:]
         if new != text:

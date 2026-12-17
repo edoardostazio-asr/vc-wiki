@@ -69,6 +69,11 @@ def main():
     acme = open(f"{v}/wiki/companies/Acme Robotics.md").read()
     assert 'founded_by: ["[[Jane Doe]]"]' in acme and 'invested_in_by: ["[[Blue Fund]]"]' in acme
     assert "customer:" not in acme, "low-confidence edges must not reach page properties"
+    # editing any property in Obsidian rewrites every list one item per line; the next build must not break the page
+    write(v, "wiki/companies/Acme Robotics.md", acme.replace('founded_by: ["[[Jane Doe]]"]', 'founded_by:\n  - "[[Jane Doe]]"'))
+    r = run(v, "build_graph.py", "--check")
+    fm = open(f"{v}/wiki/companies/Acme Robotics.md").read().split("\n---", 1)[0]
+    assert r.returncode == 0 and fm.count("founded_by") == 1 and '\n  - "[[Jane Doe]]"' not in fm, fm
     db = sqlite3.connect(f"{v}/wiki/_graph/graph.db")
     path = db.execute("""SELECT k.dst FROM edges k JOIN edges w ON w.src=k.dst AND w.rel='works_at'
                          WHERE k.src='Ada Investor' AND k.rel='knows' AND w.dst='Acme Robotics'""").fetchall()
@@ -94,8 +99,14 @@ def main():
     assert len(written) == 1 and skipped == ["keys"], "notes holding keys must never be copied"
     twin, _ = import_notes.write([dict(note, id="x-coredata://n3")], out)
     assert twin[0] != written[0], "two notes with the same day and title must not overwrite each other"
-    written2, _ = import_notes.write([dict(note, title="Renamed", body="v2")], out)
+    assert import_notes.write([note], out) == ([], []), "an unchanged note is not copied again"
+    written2, _ = import_notes.write([dict(note, title="Renamed", body="v2", modified="2026-10-05T09:00:00Z")], out)
     assert written2 == written and "v2" in open(written[0]).read(), "an edited note updates its existing file"
+    os.remove(written[0])
+    assert import_notes.write([dict(note, title="Renamed", body="v2", modified="2026-10-05T09:00:00Z")], out) == ([], []), \
+        "a deleted copy stays deleted until the note is edited again"
+    old = dict(note, id="x-coredata://n5", modified="2025-01-01T00:00:00Z")
+    assert len(import_notes.write([old], out)[0]) == 1, "an old note moved into the folder is still imported"
 
     import compile as comp
     comp.ROOT, comp.DONE = v, f"{v}/.wiki/compiled.txt"

@@ -14,9 +14,9 @@ Read `CLAUDE.md` first (firm profile, page types, relationship schema, capture r
   - Otherwise compile in this session (see **Compile**), then run `python3 tools/compile.py --mark <the raw files you compiled>`.
 
 ## Modes and cursors (`.wiki/state.json`)
-- **daily** (default; what the scheduled task runs): new Granola meetings, emails and Apple Notes since `granola_cursor` / `email_cursor` / `notes.cursor` (these start at the setup date), then **one** backfill week if any remain.
+- **daily** (default; what the scheduled task runs): new Granola meetings and emails since `granola_cursor` / `email_cursor` (these start at the setup date), new or edited Apple Notes, then **one** backfill week if any remain.
 - **backfill**: the history before setup. Weeks are 7-day windows counting back from `backfill.end` (week 1 = the 7 days ending on `end`, week 2 the 7 before, …) down to `backfill.start`. Take the lowest-numbered week not in `backfill.weeks_done`. Inside a week go **oldest → newest**, recording progress in `backfill.current = {"week": <n>, "granola_after": "<ISO datetime>", "email_after": "<ISO datetime>"}` so a half-done week resumes cleanly. Add the week to `weeks_done` only when Granola and email are both finished for it.
-- **granola** / **email** / **notes**: one source only, since its cursor.
+- **granola** / **email**: one source only, since its cursor. **notes**: new or edited Apple Notes only.
 - **file**: a file the user dropped in `raw/` (web clip, PDF, deck, market map). Route it per its kind; standalone reference material gets a thin page in `wiki/sources/`.
 
 Cursors are full ISO datetimes and only move forward, to the newest item *processed*.
@@ -52,8 +52,8 @@ Cursors are full ISO datetimes and only move forward, to the newest item *proces
 5. Write one digest per batch to `raw/email/YYYY-MM-DD-email.md` (date of the newest message): per conversation a 3–6 line summary (who, what, numbers, asks) with date, subject and participants.
 
 ## Apple Notes (only if `notes.folder` is set)
-1. Run `python3 tools/import_notes.py --folder "<notes.folder>" --since <notes.cursor>`. It copies only that folder into `raw/notes/`, skipping empty notes and notes that look like they hold keys or passwords. An edited note rewrites its file, so re-read it and update the wiki with what changed.
-2. Set `notes.cursor` to the "newest modified" the script prints. If macOS blocked access, say so in the report and skip notes this run.
+1. Run `python3 tools/import_notes.py --folder "<notes.folder>"`. It copies only that folder into `raw/notes/`, and only notes that are new to the folder (however old) or edited since the last run: it remembers what it has seen in `raw/notes/.imported.json`, so a copy you delete stays deleted until the note is edited. It skips empty notes and notes that look like they hold keys or passwords. Every file it lists is new or edited; an edited note rewrites its file, so re-read it and update the wiki with what changed.
+2. If macOS blocked access, say so in the report and skip notes this run.
 
 ## Compile (raw files → wiki pages)
 For each raw file, oldest first:
