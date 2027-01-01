@@ -7,7 +7,7 @@
 VC Wiki reads your meetings and email, and writes a private wiki about everyone you know.<br>
 You read it in Obsidian. You ask it questions in Claude.
 
-<img src="docs/graph.png" width="720" alt="The graph of a real VC Wiki after a few months: about 2,300 linked pages of people, companies, investors and sectors">
+<img src="docs/graph.png" width="480" alt="The graph of a real VC Wiki after a few months: about 2,300 linked pages of people, companies, investors and sectors">
 
 <sub>A real one after a few months: about 2,300 pages. Every dot is a person, a company, an investor or a sector.</sub>
 
@@ -52,7 +52,9 @@ About 15 minutes. No coding. You need:
 **2. Get the wiki.** In the Claude desktop app, open the **Code** tab and paste this:
 
 ```text
-Clone https://github.com/edoardostazio-asr/vc-wiki into ~/Documents/vc-wiki. Don't run anything else. Then tell me to open a new Code session in that folder.
+Clone https://github.com/edoardostazio-asr/vc-wiki into ~/Documents/vc-wiki.
+Don't run anything else.
+Then tell me to open a new Code session in that folder.
 ```
 
 **3. Set it up.** Open a new Code session in `Documents/vc-wiki` and type `set up`. Claude asks what it may read, how far back to go (2, 4 or 7 weeks) and a few things about you and your firm. Then it starts reading. At the end it asks you to click **Run now** once, so the daily update can run without you.
@@ -82,7 +84,7 @@ Got a deck? Drop it in the `raw` folder and say "process the deck I dropped in r
 
 ## Cost
 
-You choose during setup.
+You choose during setup. An API key is a separate, pay-as-you-go account with Anthropic.
 
 | | On your Claude plan | With an Anthropic API key |
 |---|---|---|
@@ -96,7 +98,7 @@ Hit your Claude limit halfway? Do nothing. It saves as it goes and picks up wher
 
 ## Privacy
 
-- **The wiki is a folder on your Mac.** Setup cuts its link to this repo, so your notes cannot end up here.
+- **The wiki is a folder on your Mac.** Setup cuts its link to GitHub, so your notes cannot end up here.
 - **Claude has to read your sources to write about them.** That text goes to Anthropic, like anything you type into Claude.
 - **It keeps work only.** No health, no family, no passwords, no bank details.
 - **It reads email. That is all.** It never sends, answers, moves or deletes one.
