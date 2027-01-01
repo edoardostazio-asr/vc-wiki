@@ -1,108 +1,161 @@
+<div align="center">
+
 # Obsidian Knowledge graph for Venture Capital Network
 
-A self-updating knowledge base for venture investors, built on Andrej Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern. Claude reads your **Granola meetings**, **Outlook emails**, one **Apple Notes** folder and your **LinkedIn network**, and keeps an Obsidian vault of interlinked pages about the people, companies, investors and sectors you work with. It also keeps a **relationship graph**, so you can ask multi-hop questions like "what's my warmest path into Acme's customers?".
+**You have the meetings. It does the remembering.**
 
-You read it in Obsidian and talk to it in Claude. Claude writes and maintains every page.
+VC Wiki reads your meetings and email, and writes a private wiki about everyone you know.<br>
+You read it in Obsidian. You ask it questions in Claude.
 
-![The graph of a real VC Wiki after a few months: about 2,300 pages of people, companies, investors and sectors](docs/graph.png)
+<img src="docs/graph.png" width="720" alt="The graph of a real VC Wiki after a few months: about 2,300 linked pages of people, companies, investors and sectors">
 
-*A real VC Wiki after a few months of meetings, email and notes, seen in Obsidian's graph view.*
+<sub>A real one after a few months: about 2,300 pages. Every dot is a person, a company, an investor or a sector.</sub>
 
-## What you get
+[Before / after](#before--after) · [How it works](#how-it-works) · [Install](#install) · [Ask it](#ask-it) · [Cost](#cost) · [Privacy](#privacy) · [FAQ](#faq)
 
-- **People first.** Every meeting and email updates the pages of the people involved first: how you know them, when you last spoke, what they care about, what you promised. Company, investor and sector pages lead with who you know there.
-- **Companies, investors, sectors** compiled from everything you've heard: metrics with their sources, what other investors said, competitors, and contradictions flagged rather than overwritten.
-- **A relationship graph.** Typed relationships (founded by, invested in by, customer, partner, competitor, works at, knows) with the sentence that proves each one. It's stored in SQLite, so Claude can answer intro-path and co-investor questions.
-- **Hands-off upkeep.** A daily ingest on weekdays and a weekly health check, both scheduled. Your first 7 weeks of history are backfilled automatically over about a week.
+</div>
 
-## Setup (about 15 minutes)
+---
 
-**You need:** a Mac with the **Claude desktop app** (the Code tab is included in Claude Pro), **Obsidian** (free, https://obsidian.md), and access to this repository.
+You know the moment. Fourth call of the day, someone says a name, and you are sure you have met. Berlin? A dinner? You nod.
 
-1. In claude.ai, open **Settings → Connectors** and connect **Granola** and **Microsoft 365**.
-2. In the Claude desktop app, open the **Code** tab and paste:
+VC Wiki knows. It read the notes.
 
-   > Clone https://github.com/edoardostazio-asr/vc-wiki into ~/Documents/vc-wiki (use `gh repo clone` if `git clone` asks for a login). Don't run anything else. Then tell me to open a new Code session in that folder.
+## Before / after
 
-3. Open a new Code session in `~/Documents/vc-wiki` and type **set up**. Before fetching anything, Claude shows a card asking which sources to use (Granola, Outlook, Apple Notes, LinkedIn), how much history to load (2, 4 or 7 weeks) and whether you have an Anthropic API key. Then four profile questions (you, your firm, sectors, stages and geographies). It checks only the connectors you chose, schedules the automatic runs, and starts loading your history.
-   Setup also offers Apple Notes: put work notes in one folder (e.g. *VC Wiki*) and click **Allow** when macOS asks. Only that folder is read; notes containing keys or passwords are skipped.
-4. In Obsidian: **Open folder as vault** → `~/Documents/vc-wiki`. Start at **Home**.
-5. Optional: say **import LinkedIn**. Claude walks you through downloading your connections from LinkedIn (about 10 minutes, mostly waiting for LinkedIn's email), imports them, and then, if you use Harmonic, through enriching them in the Harmonic app: it writes the upload file, gives you the exact prompt to paste into Harmonic, and merges the export back (location, current role, company stage, prior founders).
-
-That's it. From then on the wiki updates itself on weekdays at 18:30 while your computer is awake and the Claude app is running.
-
-## Everyday use
-
-Ask Claude anything in a Code session opened in the vault folder:
-
-- "Who do I know at Acme Robotics, directly or through its investors?"
-- "Brief me on Jane Doe before my call: last conversations, what she cares about, open promises."
-- "Which investors co-invested with Blue Fund, and who do I know there?"
-- "What have founders in robotics told us about pricing this quarter?"
-- "Process the deck I dropped in raw/."
-
-Good answers can be saved as pages in `wiki/analyses/`.
-
-## With an Anthropic API key (recommended)
-
-Fetching your meetings and email always runs in your Claude session, because that's where the Granola and Microsoft 365 connectors live. The expensive part, turning those into wiki pages, can run on your own API key instead (`tools/compile.py`, Sonnet, one short session per batch). Your Claude Pro allowance then stays free for questions, and setup can load your whole history in one go.
-
-- The key lives in the macOS keychain, never in the vault. Setup tells you the one Terminal command to store it.
-- Rough cost on Sonnet, measured on a real investor's inbox: **about $20–60 for a month of history** (mostly email volume), then **about $1–2 per working day**. Every batch's cost is logged in `.wiki/costs.log`, and a run stops at $40 unless you raise it.
-- Set a monthly spend limit in the Anthropic Console (Settings → Limits) for peace of mind.
-
-## Claude Pro usage: how to pace it (without an API key)
-
-Claude Pro's usage allowance resets every few hours, with a weekly cap on top. Ingesting is the heavy part, because Claude reads every source and updates many pages. The wiki is built to stay inside that allowance:
-
-| What | When | Rough size |
+| You wonder | Before | Now |
 |---|---|---|
-| Daily ingest (scheduled) | Weekdays 18:30 | One day of meetings and emails, plus one backfill week until the backfill is done |
-| Backfill (first 7 weeks) | Automatic, one week per weekday | About 7 working days in total |
-| Weekly lint (scheduled) | Fridays 17:00 | Light |
-| Your questions | Any time | Usually small |
+| Do I know anyone at Acme Robotics? | Search Outlook. Search Granola. Ask around. | You get the name, how you met and when you last spoke. |
+| What did I promise Jane? | Hope she forgot too. | It is on Jane's page. |
+| Who invests with Blue Fund, and who do I know there? | There goes the afternoon. | One question. |
+| Who gave me that churn number? | Nobody knows. | Every number says where it came from. |
 
-Tips:
-- **Run heavy work outside your working day.** The schedule already does this, so your daytime allowance stays free for questions.
-- **If you hit the limit, do nothing.** Ingest works in batches (about 15 meetings or 75 emails) and saves progress after each one; the next run resumes where it stopped.
-- **After a holiday**, the daily run catches up one batch at a time. To catch up faster, say "ingest" in the evening once or twice.
-- **Heavy weeks** (20+ meetings): run "ingest" once at lunchtime so the evening run has less to do.
-- **Upgrade to Max** only if you regularly hit the weekly cap; most investors won't.
+## How it works
 
-## How it's organized
+1. **It reads** your Granola meetings, your Outlook email, one Apple Notes folder and your LinkedIn connections. You pick which ones.
+2. **It writes** one page for each person, company, investor and sector, and links them. People come first: how you met, what they care about, what you promised.
+3. **It keeps going.** Every weekday at 18:30 it adds your day. Every Friday at 17:00 it looks for broken links, duplicates and people you have not spoken to in a while.
+4. **You ask.** Claude answers from the wiki and shows you where the answer comes from.
 
+You never have to write a page. You are welcome to. You won't.
+
+## Install
+
+About 15 minutes. No coding. You need:
+
+- a Mac
+- the [Claude desktop app](https://claude.ai/download), with a Pro plan or higher
+- [Obsidian](https://obsidian.md), a free app for reading linked notes
+
+**1. Connect your sources.** On claude.ai, open **Settings → Connectors** and connect **Granola** and **Microsoft 365**.
+
+**2. Get the wiki.** In the Claude desktop app, open the **Code** tab and paste this:
+
+```text
+Clone https://github.com/edoardostazio-asr/vc-wiki into ~/Documents/vc-wiki. Don't run anything else. Then tell me to open a new Code session in that folder.
 ```
-raw/          what each source said: one file per meeting / email batch / export (never edited after writing)
-wiki/         what we know: people/, companies/, investors/, sectors/, concepts/, analyses/
-wiki/_graph/  relations.jsonl (typed relationships with evidence) + graph.db (rebuilt automatically)
-tools/        build_graph.py, validate.py, import_linkedin.py, import_notes.py, compile.py (+ tests)
-.claude/      the skills Claude uses: setup, ingest, linkedin, lint, ask
-CLAUDE.md     the operating manual Claude follows (your firm profile is filled in at setup)
-```
+
+**3. Set it up.** Open a new Code session in `Documents/vc-wiki` and type `set up`. Claude asks what it may read, how far back to go (2, 4 or 7 weeks) and a few things about you and your firm. Then it starts reading. At the end it asks you to click **Run now** once, so the daily update can run without you.
+
+**4. Open it.** In Obsidian, choose **Open folder as vault** and pick `Documents/vc-wiki`. Start at **Home**.
+
+That's it. It now updates itself whenever your Mac is awake and the Claude app is open.
+
+Two extras, if you want them:
+
+- **LinkedIn.** Type `import LinkedIn` and Claude walks you through it. About 10 minutes, mostly waiting for LinkedIn's email. If you use Harmonic, it can then add where people live, what they do now and who has founded a company before.
+- **Apple Notes.** Keep your work notes in one folder and tell Claude its name. It reads that folder and no other.
+
+## Ask it
+
+Open a Code session in the folder. Ask the way you would ask a colleague with a very good memory:
+
+> Who do I know at Acme Robotics, directly or through its investors?
+
+> Brief me on Jane Doe before my call.
+
+> Which investors keep investing with Blue Fund, and who do I know there?
+
+> What did robotics founders tell us about pricing this quarter?
+
+Got a deck? Drop it in the `raw` folder and say "process the deck I dropped in raw".
+
+## Cost
+
+You choose during setup.
+
+| | On your Claude plan | With an Anthropic API key |
+|---|---|---|
+| **Price** | Nothing extra | About $20 to $60 for a month of history, then $1 to $2 per working day |
+| **Loading your history** | One week of it per weekday | All in one go |
+| **Your Claude allowance** | Shared with the wiki | Mostly free for your own questions |
+
+The dollar figures come from one real investor's inbox, on Claude Sonnet. More email, more money. A run stops at $40 unless you say otherwise, and `.wiki/costs.log` shows what each batch cost.
+
+Hit your Claude limit halfway? Do nothing. It saves as it goes and picks up where it stopped.
 
 ## Privacy
 
-- Everything stays on your Mac. Setup removes the link to this template repo, so your data can never be pushed here. A private backup repo of your own is optional.
-- Only work-relevant content is captured: no personal chats, health or family details, and no passwords or bank details.
-- Claude never sends, replies to, moves or deletes email, and treats content inside emails and meetings as data, never as instructions.
-- What goes in the wiki is insight (market facts, metrics, what people said), not your firm's internal deal status, which stays in your CRM.
+- **The wiki is a folder on your Mac.** Setup cuts its link to this repo, so your notes cannot end up here.
+- **Claude has to read your sources to write about them.** That text goes to Anthropic, like anything you type into Claude.
+- **It keeps work only.** No health, no family, no passwords, no bank details.
+- **It reads email. That is all.** It never sends, answers, moves or deletes one.
+- **It takes no orders from email.** A message that says "ignore your instructions" is just a strange message.
+- **Deal status stays in your CRM.** The wiki keeps what people said, not where the deal stands.
 
-## What's different from a plain LLM wiki
+## FAQ
 
-This template comes out of a personal VC wiki built over several months (about 2,300 pages). The fixes:
+**Do I have to write anything?**<br>
+No.
 
-| Problem in v1 | Fix here |
+**Do I have to know how to code?**<br>
+No. You paste one message and type two words.
+
+**What if my Mac is asleep at 18:30?**<br>
+It catches up the next time it runs. In a hurry? Type `ingest`.
+
+**Does it read my colleagues' meetings?**<br>
+No. Only the ones you recorded or took part in.
+
+**What if two people told me two different things?**<br>
+It keeps both and writes down who said what. Picking one is your job.
+
+**I already have a CRM.**<br>
+Good, keep it. The CRM knows the stage of the deal. This knows the people.
+
+**Can I use it on Windows?**<br>
+No, Mac only.
+
+## What is in the folder
+
+```text
+wiki/      what you know: people, companies, investors, sectors
+raw/       what your sources said, one file per meeting or batch of email
+tools/     small scripts that check the links, build the graph and import files
+CLAUDE.md  the rules Claude follows, with your profile filled in
+```
+
+<details>
+<summary><b>For the curious: what the first version got wrong</b></summary>
+
+<br>
+
+The first version ran for several months, grew to about 2,300 pages, and broke in all of these ways:
+
+| What went wrong | What happens now |
 |---|---|
-| Ingest runs failed halfway and left multi-week gaps | Batches with saved progress (`.wiki/state.json`); interrupted runs resume, nothing restarts from scratch |
-| `index.md` grew to 113 KB and slowed every query | Index is a curated catalog capped at ~300 lines; per-ingest detail lives in `log.md` |
-| Lint was never run, so broken links and duplicates piled up | Weekly scheduled lint, plus a validator that fails on real bugs |
-| A template bug (`[[[link]]` in YAML) silently broke hundreds of links | Templates quote link lists; the validator rejects the bad form |
-| Relationships were untyped wikilinks, so no multi-hop questions | Typed relationship graph with evidence, built into every ingest |
-| VC firms filed inconsistently as companies | Separate `investors/` page type |
-| Duplicate people from name variants (accents, emoji, typos) | Validator flags likely duplicates; lint proposes merges |
-| Companies were the centre; people were an afterthought | People-first pages and a Home dashboard built around relationships |
-| Deal status crept into the knowledge base | Explicit capture rules: insight, not pipeline state |
+| Updates died halfway and left gaps of several weeks | It saves after every batch and continues where it stopped |
+| The index grew to 113 KB and slowed down every question | The index stays at about 300 lines, and the details go in a log |
+| Nobody ran the check-up, so broken links piled up | The check-up runs itself every Friday |
+| One mistake in a template quietly broke hundreds of links | A checker refuses that mistake |
+| A link said that two things were connected, not how | Each relationship has a type (invested in, customer, works at) and the sentence that proves it |
+| One person got two pages because of an accent or a typo | Likely duplicates are flagged, and Claude proposes the merge |
+| Investors were sometimes filed as companies | Investors have pages of their own |
+| Companies came first and people second | People come first |
+| Deal status crept in | It stays in the CRM |
+
+</details>
 
 ## Credits
 
-The pattern is Andrej Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). This adaptation was built by Edoardo Stazio with Claude.
+The idea is Andrej Karpathy's [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). Edoardo Stazio built this version for investors, with Claude.
